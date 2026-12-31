@@ -1,5 +1,5 @@
-// 給初學者用的小型 C 直譯器：runC(程式, {set:{變數:值}, main:'替換 main 的內容'}) → {out, err, tips}
-// 支援：int/double/char、陣列、指標、函式、if/for/while/do、printf、strlen/abs。錯誤訊息用中文。
+// 給初學者用的小型 C 直譯器：runC(程式, {set:{變數:值}, main:'替換 main 的內容', input:'scanf 要讀的輸入'}) → {out, err, tips}
+// 支援：int/double/char、陣列、指標、函式、if/for/while/do、printf、scanf、strlen/abs。錯誤訊息用中文。
 const runC = (() => {
 const TY = ['int', 'double', 'char', 'void', 'float', 'long'], KW = [...TY, 'if', 'else', 'for', 'while', 'do', 'return', 'break', 'continue', 'const'];
 const NO = ['switch', 'case', 'struct', 'goto', 'typedef', 'enum', 'union', 'static', 'unsigned'];
@@ -115,7 +115,7 @@ function parse(src, tips) {
 }
 const size = t => t.a ? t.n * size(t.a) : 1, isP = t => !!(t && t.p), flt = t => t == 'double';
 const conv = (v, t, l) => { if (t == 'int') { if (typeof v == 'object') fail('把地址（指標）放進整數裡了，是不是少了 * 或多了 &？', l); return Math.trunc(v) | 0; } if (t == 'char') return (Math.trunc(v) << 24) >> 24; if (isP(t) && typeof v == 'number' && v !== 0) fail('指標要存地址，不是一般的數字，是不是少了 &？', l); return v; };
-function exec(ast, opt) {
+function exec(ast, opt, tips) {
   let out = '', steps = 0, depth = 0; const G = new Map(), used = new Set(), stack = [G];
   const tick = l => { if (++steps > 300000) fail('執行太久停不下來，可能是無窮迴圈。檢查迴圈的條件會不會變成不成立', l); };
   let sc;
@@ -160,7 +160,30 @@ function exec(ast, opt) {
     if (k < a.length) fail('printf 後面給的值，比格式裡的 %d 還多', e.l);
     if (out.length > 20000) fail('印出的內容太多了，可能是無窮迴圈', e.l); return [0, 'int'];
   };
-  const LIB = { printf, scanf: e => fail('這裡不用 scanf，資料已經放在變數裡了', e.l), puts: e => { out += str(ev(e.a[0])[0], e.l) + '\n'; return [0, 'int']; }, putchar: e => { out += String.fromCharCode(ev(e.a[0])[0]); return [0, 'int']; }, strlen: e => [str(ev(e.a[0])[0], e.l).length, 'int'], abs: e => [Math.abs(ev(e.a[0])[0]), 'int'], sqrt: e => [Math.sqrt(ev(e.a[0])[0]), 'double'], pow: e => [Math.pow(ev(e.a[0])[0], ev(e.a[1])[0]), 'double'] };
+  let ip = 0; const inp = opt.input;
+  const scanf = e => {
+    if (inp === undefined) fail('這題不用 scanf，資料已經放在變數裡了', e.l);
+    if (!e.a.length || e.a[0].k != 's') fail('scanf 的第一個參數要是格式，例如 scanf("%d", &n)', e.l);
+    const f = e.a[0].v, n = (f.match(/%/g) || []).length; if (/\n$/.test(f)) tips.add('scanf 的格式結尾不要加 `\\n`，會一直等下一個輸入。');
+    if (n != e.a.length - 1) fail(`scanf 的格式要讀 ${n} 個值，後面卻給了 ${e.a.length - 1} 個變數`, e.l);
+    let got = 0, k = 1; const ws = () => { while (/\s/.test(inp[ip] || '')) ip++; };
+    for (let i = 0; i < f.length; i++) {
+      if (/\s/.test(f[i])) { ws(); continue; }
+      if (f[i] != '%') { ws(); if (inp[ip] != f[i]) return [ip >= inp.length && !got ? -1 : got, 'int']; ip++; continue; }
+      const c = /^%(l?[a-z])/.exec(f.slice(i)); if (!c) fail('看不懂 scanf 的格式', e.l); i += c[0].length - 1;
+      const a = e.a[k++]; if (a.k == 'id') { const r = find(a.n, a.l); if (!r.t.a && !isP(r.t)) fail(`scanf 的變數前面要加 &，寫成 &${a.n}`, e.l); }
+      const [p, t] = ev(a); if (!isP(t)) fail('scanf 的變數前面要加 &', e.l);
+      if (c[1] != 'c') ws(); if (ip >= inp.length) return [got || -1, 'int'];
+      const want = { d: 'int', ld: 'int', f: 'double', lf: 'double', c: 'char', s: 'char' }[c[1]]; if (!want) fail(`不支援 %${c[1]}`, e.l);
+      if (t.p != want) fail(`%${c[1]} 和變數的型別不合：int 用 %d，double 用 %lf，char 用 %c`, e.l);
+      const m = (c[1] == 'c' ? /^[^]/ : c[1] == 's' ? /^\S+/ : want == 'int' ? /^[-+]?\d+/ : /^[-+]?(\d+\.?\d*|\.\d+)/).exec(inp.slice(ip)); if (!m) return [got, 'int'];
+      ip += m[0].length; const r = { m: p.m, i: p.i, t: t.p };
+      if (c[1] == 's') [...m[0], '\0'].forEach((h, j) => store({ ...r, i: r.i + j }, h.charCodeAt(0), e.l)); else store(r, c[1] == 'c' ? m[0].charCodeAt(0) : +m[0], e.l);
+      got++;
+    }
+    return [got, 'int'];
+  };
+  const LIB = { printf, scanf, puts: e => { out += str(ev(e.a[0])[0], e.l) + '\n'; return [0, 'int']; }, putchar: e => { out += String.fromCharCode(ev(e.a[0])[0]); return [0, 'int']; }, strlen: e => [str(ev(e.a[0])[0], e.l).length, 'int'], abs: e => [Math.abs(ev(e.a[0])[0]), 'int'], sqrt: e => [Math.sqrt(ev(e.a[0])[0]), 'double'], pow: e => [Math.pow(ev(e.a[0])[0], ev(e.a[1])[0]), 'double'] };
   const call = (f, args, l) => {
     if (++depth > 400) fail(`函式 ${f.n} 一直呼叫自己，停不下來。檢查停止條件`, l);
     const old = sc; sc = { m: new Map(), up: { m: G } }; f.a.forEach((p, i) => sc.m.set(p.n, { m: [conv(args[i][0], p.t, l)], i: 0, t: p.t }));
@@ -175,7 +198,7 @@ function exec(ast, opt) {
     switch (e.k) {
       case 'n': return [e.v, e.t];
       case 's': return [{ m: [...e.v].map(c => c.charCodeAt(0)).concat(0), i: 0 }, { p: 'char' }];
-      case 'id': return load(find(e.n, e.l), e.l, e.n);
+      case 'id': if (e.n == 'EOF') return [-1, 'int']; if (e.n == 'NULL') return [0, 'int']; return load(find(e.n, e.l), e.l, e.n);
       case '[]': return load(lv(e), e.l);
       case ',': ev(e.a); return ev(e.b);
       case '?': return val(e.c)[0] ? ev(e.a) : ev(e.b);
@@ -243,7 +266,7 @@ return (src, opt = {}) => {
   const tips = new Set(); let ast, r;
   try { ast = parse(src, tips); if (opt.main) ast.fns.main = parse('int main(){' + opt.main + '\nreturn 0;}', new Set()).fns.main; }
   catch (e) { if (!(e instanceof E)) throw e; r = { out: '', err: e.message, line: e.line, syntax: 1 }; }
-  r = r || exec(ast, opt); r.tips = [...tips]; if (r.line) r.src = (src.split('\n')[r.line - 1] || '').trim(); return r;
+  r = r || exec(ast, opt, tips); r.tips = [...tips]; if (r.line) r.src = (src.split('\n')[r.line - 1] || '').trim(); return r;
 };
 })();
 if (typeof module != 'undefined') module.exports = runC;

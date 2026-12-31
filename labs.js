@@ -134,7 +134,20 @@ const LABS = [
  {q:'把每張圖壓縮到 100 KB，全部要幾秒？',ans:['0.8','0.8秒','.8'],bad:{'2':'這是 MB 數。再乘 8，除以 20。','0.1':'記得乘 8，把位元組換成位元。','1':'重新算一次：20 × 100 KB = 2 MB = 16 Mb。'}},
  {q:'其中一張圖沒出現，開發者工具顯示的狀態碼最可能是？',ans:['404'],bad:{'200':'200 是成功。','500':'500 是伺服器內部出錯。單獨一張圖找不到，通常是檔名或路徑錯。','301':'301 是搬家，瀏覽器會自動跟過去。'}}],
  h:['先算總大小，注意 KB 和 MB。網速用的是小寫 b（位元），檔案用的是大寫 B（位元組）。','10 MB × 8 = 80 Mb。時間 = 總位元數 ÷ 每秒位元數。','壓縮後是 20 × 100 = 2000 KB = 2 MB = 16 Mb。找不到資源的狀態碼是 4 開頭。'],
- a:'20 × 500 KB = 10,000 KB = 10 MB\n10 × 8 = 80 Mb，80 ÷ 20 = 4 秒\n2 MB = 16 Mb，16 ÷ 20 = 0.8 秒\n找不到檔案：404\n所以上傳作品前先壓縮圖片，效果很明顯。'}];
+ a:'20 × 500 KB = 10,000 KB = 10 MB\n10 × 8 = 80 Mb，80 ÷ 20 = 4 秒\n2 MB = 16 Mb，16 ÷ 20 = 0.8 秒\n找不到檔案：404\n所以上傳作品前先壓縮圖片，效果很明顯。'},
+{id:'pay',n:'計算接案總收入',from:'scan',input:'3\n5000 1200 800',q:'第一個數字 n 是案件數，後面有 n 個金額。讀進來，印出總和。\n輸入 `3`，下一行 `5000 1200 800`，要印出 `7000`。',
+ code:M(W),a:M('int n, x, sum = 0;\nscanf("%d", &n);\nfor (int i = 0; i < n; i++) {\n  scanf("%d", &x);\n  sum += x;\n}\nprintf("%d", sum);'),
+ tests:['3\n5000 1200 800','1\n999','5\n1 2 3 4 5','0','4\n100\n200\n300\n400'].map(x=>({input:x,show:'輸入 '+x.replace(/\n/g,' ⏎ ')})),
+ h:['先讀 n，再用迴圈重複讀 n 次。不需要陣列，讀一個加一個就好。','要準備三個變數：n、每次讀到的 x、累加用的 sum。sum 要從 0 開始。','迴圈裡放 `scanf("%d", &x);` 和 `sum += x;`。n 是 0 時，迴圈一次都不會跑，剛好印出 0。']},
+{id:'best',n:'找出最長的一邊',from:'scan',input:'30 85 42 60',q:'輸入有很多個正整數（至少一個），沒有告訴你總共幾個。讀到沒有資料為止，印出最大的一個。\n輸入 `30 85 42 60`，要印出 `85`。',
+ code:M(W),a:M('int x, max = 0;\nwhile (scanf("%d", &x) == 1)\n  if (x > max)\n    max = x;\nprintf("%d", max);'),
+ tests:['30 85 42 60','7','1 2 3 4 5','9 8 7','5\n5\n12\n5'].map(x=>({input:x,show:'輸入 '+x.replace(/\n/g,' ⏎ ')})),
+ h:['不知道有幾個，就用 `while`，讀得到就繼續。','`while (scanf("%d", &x) == 1)`，每讀一個就和目前的最大值比。','題目說都是正整數，所以 `int max = 0;` 可以當起點。印出要放在迴圈結束之後。']},
+{id:'spec2',n:'把那題英文題目寫出來',from:'prob',input:'4\n45 20 30 62',q:'The first integer is n (1 ≤ n ≤ 100). Then n distinct positive integers follow, the widths of n posters. Print the widths that are at least 30, in ascending order, one per line. Print 0 if no such poster exists.\n這就是「讀懂一題英文題目」的程式版。輸入 `4`，下一行 `45 20 30 62`，要印出三行：`30`、`45`、`62`。',
+ code:M(W),a:M('int n, a[100], found = 0;\nscanf("%d", &n);\nfor (int i = 0; i < n; i++)\n  scanf("%d", &a[i]);\nfor (int i = 0; i < n; i++)\n  for (int j = i + 1; j < n; j++)\n    if (a[j] < a[i]) {\n      int t = a[i];\n      a[i] = a[j];\n      a[j] = t;\n    }\nfor (int i = 0; i < n; i++)\n  if (a[i] >= 30) {\n    printf("%d\\n", a[i]);\n    found = 1;\n  }\nif (found == 0)\n  printf("0");'),
+ tests:['4\n45 20 30 62','2\n10 25','1\n30','1\n29','5\n90 80 70 60 50','6\n31 5 100 30 29 64'].map(x=>({input:x,show:'輸入 '+x.replace(/\n/g,' ⏎ ')})),
+ h:['分成三段做：把資料讀進陣列、由小到大排序、挑出 30 以上的印出來。','排序：兩層迴圈，後面的比前面的小就交換，需要暫存的 `t`。','用一個變數 `found` 記錄有沒有印過。印的時候設成 1，最後如果還是 0，就印 0。']}
+];
 // 動手題也能自動批改：tests 省略時只比對原本的輸出
-const TTEST = {var:[{set:{}},{set:{w:10,h:7}},{set:{w:297,h:420}}],if:[{set:{}},{set:{w:1920,h:1080}},{set:{w:500,h:500}}],type:[{set:{}},{set:{t:59}},{set:{t:600}}],arr:[{set:{}},{set:{a:[99,1,2,3,4]}},{set:{a:[5,6,7,8,9]}}],big:[{set:{}},{set:{n:1}},{set:{n:64}}],
+const TTEST = {scan:['60 90','1 1','7\n8'].map(x=>({input:x,show:'輸入 '+x.replace(/\n/g,' ⏎ ')})),var:[{set:{}},{set:{w:10,h:7}},{set:{w:297,h:420}}],if:[{set:{}},{set:{w:1920,h:1080}},{set:{w:500,h:500}}],type:[{set:{}},{set:{t:59}},{set:{t:600}}],arr:[{set:{}},{set:{a:[99,1,2,3,4]}},{set:{a:[5,6,7,8,9]}}],big:[{set:{}},{set:{n:1}},{set:{n:64}}],
 rec:[[2,10],[3,4],[7,1],[5,0]].map(x=>({main:`printf("%d", power(${x}));`,show:`power(${x.join(', ')})`})),func:[[3,4],[10,5]].map(x=>({main:`printf("%d", area(${x}));`,show:`area(${x.join(', ')})`})).concat({}),ptr:[[4,9],[1,-3]].map(([x,y])=>({main:`int x = ${x}, y = ${y};\nswap(&x, &y);\nprintf("%d %d", x, y);`,show:`x = ${x}，y = ${y}`}))};

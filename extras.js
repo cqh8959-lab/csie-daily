@@ -38,6 +38,8 @@ prob:{q:'讀題，寫出輸入是什麼、要輸出什麼、特例是什麼：\n
 docs:{q:'讀這段文件，回答：參數是什麼？成功回傳什麼？失敗呢？\nint find(int *a, int n, int x)\nSearches the first n elements of a for x. Returns the index of the first match, or -1 if x is not found. The array is not modified.',h:'先看 Returns 那一句。match 是符合的項目，modified 是被修改。',a:'參數：陣列 a、要看的格數 n、要找的值 x。\n成功：回傳第一個符合的索引（從 0 算）。\n失敗：回傳 -1。\n最後一句說不會改到陣列。使用前要先檢查結果是不是 -1，才能拿去當索引。'}
 };
 
+TASKS.scan={q:'讀入寬和高兩個整數，印出面積。執行時會用下面「輸入」框裡的資料。',code:F(TODO),input:'60 90',h:'先宣告 `int w, h;`，再用 `scanf("%d %d", &w, &h);` 讀進來。',a:F('int w, h;\nscanf("%d %d", &w, &h);\nprintf("%d", w * h);'),code2:1,out:'5400'};
+
 // 學習資源。from：建議從哪一課之後開始看；t：對應科目
 const RES = [
 {g:'台大的線上課程',d:'都有對應的課號或老師，找不到時可以直接搜尋課名加老師。',i:[
@@ -54,7 +56,7 @@ const RES = [
  {n:'C Tutor',by:'pythontutor.com，免費，不用註冊',u:'https://pythontutor.com/c.html',t:'prog',from:'var',w:'一步一步顯示變數和指標怎麼變，和教學裡的圖解同一個概念。看不懂程式時，先貼到這裡。'},
  {n:'OnlineGDB',by:'線上 C 編譯器',u:'https://www.onlinegdb.com/',t:'prog',from:'var',w:'不用安裝軟體，打開瀏覽器就能寫 C、執行、看錯誤訊息。語言記得選 C。'},
  {n:'Desmos 繪圖計算機',by:'中文介面',u:'https://www.desmos.com/calculator?lang=zh-TW',t:'calc',from:'fn',w:'輸入算式就畫出圖形，用來檢查微積分作業很方便。'},
- {n:'ZeroJudge',by:'高中生程式解題系統，中文',u:'https://zerojudge.tw/',t:'prog',from:'arr',w:'寫好程式交上去，系統自動判斷對錯。從 a001 開始。解題需要用 `scanf` 讀輸入，這裡沒教，可先看台大程式設計課的輸入單元。'},
+ {n:'ZeroJudge',by:'高中生程式解題系統，中文',u:'https://zerojudge.tw/',t:'prog',from:'scan',w:'寫好程式交上去，系統自動判斷對錯。上完「讀取輸入」那一課，就可以從 a001 開始解。'},
  {n:'APCS 程式識讀範例題（C）',by:'大學程式設計先修檢測官方 PDF',u:'https://apcs.csie.ntnu.edu.tw/wp-content/uploads/2025/08/%E7%A8%8B%E5%BC%8F%E8%AD%98%E8%AE%80_%E9%A1%8C%E7%9B%AE%E7%AF%84%E4%BE%8B_C%E9%A1%8C%E6%9C%AC_0812.pdf',t:'prog',from:'rec',w:'題型就是「看程式，答結果」。部分校系會參考這項檢測的成績，簡章以官網公告為準。'}]}];
 const BOOKS = [
 {n:'演算法圖鑑（全新增訂版）',by:'石田保輝、宮崎修一',u:'https://24h.pchome.com.tw/books/prod/DJAK1S-A900GIMO2',b:'第一本推薦',from:'sq',w:'整本用圖一步步講解 33 種演算法和 7 種資料結構，對習慣看圖的設計群很友善。查詢時定價 550 元。'},

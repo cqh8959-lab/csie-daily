@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <title>銜接資工日練</title>
-<meta name="claude:search" content="給高職設計群學生的資工零基礎教程。共 34 課，每天一課，先用小卡片和可操作的圖解教學，再做選擇題。涵蓋 C 程式、離散數學、微積分、計算機系統與技術英文；每天另有練習題和一題自己寫的動手題，26 題實戰練習能直接在頁面執行 C 程式、分段提示並自動批改，並整理台大等校的線上課程、練習工具和書單。答對就替海報的一塊區域上色，附解析、錯題複習與學習紀錄。A beginner computer science course with daily lessons, quizzes and spaced review.">
+<meta name="claude:search" content="給高職設計群學生的資工零基礎教程。共 35 課，分 5 個階段，每階段有測驗，每天一課，先用小卡片和可操作的圖解教學，再做選擇題。涵蓋 C 程式、離散數學、微積分、計算機系統與技術英文；每天另有練習題和一題自己寫的動手題，29 題實戰練習能直接在頁面執行 C 程式、分段提示並自動批改，並整理台大等校的線上課程、練習工具和書單。答對就替海報的一塊區域上色，附解析、錯題複習與學習紀錄。A beginner computer science course with daily lessons, quizzes and spaced review.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <style>
@@ -78,6 +78,11 @@ code,pre,textarea,.cell b{font-variant-ligatures:none}.sec:disabled{opacity:.55;
 .score{font-size:40px;line-height:1.1;font-weight:900;margin:0}.case{border-top:1px solid var(--line);padding:12px 0}.case p{margin:0}.case pre{margin:6px 0 0;padding:8px 12px;white-space:pre-wrap;min-height:2.6em}.io{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px;font-size:14px}
 .y{color:var(--ok);font-weight:700}.n{color:var(--red);font-weight:700}
 .part{border-top:1px solid var(--line);padding:14px 0}.part label{border:0;padding:0 0 6px;font-weight:700}.part input{width:100%;max-width:320px;min-height:44px;font:inherit;font-size:16px;color:inherit;background:var(--bg);border:2px solid var(--line);border-radius:8px;padding:6px 12px}.part p{margin:8px 0 0}
+[hidden]{display:none!important}
+.stage{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;border-top:2px solid var(--ink);padding:16px 0 10px;margin-top:30px}.stage h2{margin:0}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:0 0 22px}.nums .tog{padding:0}.nums .cur{outline:3px solid #ff9d2e;outline-offset:1px}
+.opts .pick{border-color:var(--act);background:var(--soft)}.opts .pick em{color:var(--act)}
+textarea.io-in{min-height:76px}textarea.codebox{min-height:110px;overflow-wrap:anywhere}
 </style></head><body>
 <header><div class="in">
 <div class="top"><b>銜接資工日練 <small>設計群版</small></b><nav aria-label="主選單"><a href="#today">今日</a><a href="#map">課程</a><a href="#daily">練習</a><a href="#review">錯題</a><a href="#links">資源</a><a href="#progress">紀錄</a></nav></div>
@@ -164,10 +169,12 @@ function Q(id){
 
 // 紀錄：S.q 每題狀態、S.h 每天統計、S.d 今日題組、S.set 設定
 const KEY='bridge-cs-v1';
-let S={q:{},h:{},l:{},w:{},p:null,d:null,set:{n:8,focus:'',t:0}},extra=null,pos=0,doc=null,synced='';
+let S={q:{},h:{},l:{},w:{},e:{},x:null,p:null,d:null,set:{n:8,focus:'',t:0}},extra=null,pos=0,doc=null,synced='';
 try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.q)S=merge(S,x);extra=JSON.parse(localStorage.getItem(KEY+'-x'));if(extra&&!extra.ids.every(Q))extra=null}catch{extra=null}
 function merge(a,b){
- const m={q:{...a.q},h:{...a.h},l:{...a.l},w:{...a.w},p:a.p,d:a.d,set:a.set};
+ const m={q:{...a.q},h:{...a.h},l:{...a.l},w:{...a.w},e:{...a.e},x:a.x||null,p:a.p,d:a.d,set:a.set};
+ for(const i in b.e||{}){const x=m.e[i],y=b.e[i];if(!x||y.t>x.t)m.e[i]={...y,b:Math.max(y.b,x?.b||0)};else m.e[i]={...x,b:Math.max(y.b,x.b)}}
+ if(b.x&&(!m.x||b.x.t>m.x.t))m.x=b.x;
  for(const i in b.w||{})if(!m.w[i]||b.w[i].t>m.w[i].t)m.w[i]=b.w[i];if(b.d&&!('c'in b.d))b={...b,d:null};
  for(const i in b.l||{})if(!m.l[i]||b.l[i].t>m.l[i].t)m.l[i]=b.l[i];
  for(const i in b.q||{})if(!m.q[i]||b.q[i].t>m.q[i].t)m.q[i]=b.q[i];
@@ -204,6 +211,27 @@ function drill(){
 // 今天的動手題：先補還沒做的（從舊到新），再輪到標記「還不會」的
 function task(){const d=day(),a=learned();if(!a.length)return null;const x=a.find(l=>S.w[l.id]?.d==d);if(x)return x;
  return a.find(l=>!S.w[l.id]?.s)||a.filter(l=>S.w[l.id].s=='no').sort((p,q)=>S.w[p.id].t-S.w[q.id].t)[0]||a[new Date().getDate()%a.length]}
+// 階段測驗：每 7 課一階段，15 題，交卷前不顯示對錯
+const STG=[0,1,2,3,4].map(i=>L.slice(i*7,i*7+7)),SN=['打底','邏輯與重複','資料與變化','函式與記憶體','整合應用'],EN=15;
+const stgLeft=i=>STG[i].filter(l=>!S.l[l.id]).length,stgDue=()=>STG.findIndex((_,i)=>!stgLeft(i)&&!S.e[i]);
+function newExam(i){const seed='e'+Date.now().toString(36);let ids=[];STG[i].forEach((l,k)=>ids=fill(ids,2*(k+1),seed+k,[l],.45));ids=fill(ids,EN,seed+'z',STG[i],1);
+ const r=rng(seed);S.x={i,t:Date.now(),at:0,ids:ids.map(x=>[r(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]),ans:{},done:0};save()}
+function hand(){const x=S.x;if(!x||x.done)return;const s={ids:x.ids,ans:{}};x.ids.forEach(id=>answer(s,id,x.ans[id]??-1));
+ const miss={};x.ids.forEach(id=>{if(x.ans[id]!==Q(id).a){const l=lof(id).id;miss[l]=(miss[l]||0)+1}});const ok=x.ids.filter(id=>x.ans[id]===Q(id).a).length;
+ x.done=1;x.t=Date.now();S.e[x.i]={t:x.t,s:ok,n:x.ids.length,b:Math.max(ok,S.e[x.i]?.b||0)};x.weak=Object.keys(miss).sort((a,b)=>miss[b]-miss[a]||les(a).i-les(b).i).slice(0,3);save()}
+// 進度碼：只收認得的欄位，外來資料一律轉型
+const nn=(v,a,b)=>Math.min(b,Math.max(a,Math.round(+v)||0)),dy=v=>/^\d{4}-\d\d-\d\d$/.test(v)?v:'',tm=v=>nn(v,0,Date.now()),okQ=i=>{try{return/^[\w-]{1,60}$/.test(i)&&!!Q(i)}catch{return false}};
+function clean(x){const o={q:{},h:{},l:{},w:{},e:{},x:null,p:null,d:null,set:{n:8,focus:'',t:0}},E=v=>Object.entries(v&&typeof v=='object'?v:{});
+ for(const[i,v]of E(x.q))if(v&&okQ(i))o.q[i]={n:nn(v.n,0,1e5),ok:nn(v.ok,0,1e5),w:nn(v.w,0,2),due:dy(v.due),t:tm(v.t)};
+ for(const[i,v]of E(x.h))if(v&&dy(i))o.h[i]={n:nn(v.n,0,1e5),ok:nn(v.ok,0,1e5),f:nn(v.f,0,1)};
+ for(const[i,v]of E(x.l))if(v&&les(i))o.l[i]={t:tm(v.t),s:nn(v.s,0,100)};
+ for(const[i,v]of E(x.e))if(v&&/^[0-4]$/.test(i))o.e[i]={t:tm(v.t),s:nn(v.s,0,EN),n:EN,b:nn(v.b,0,EN)};
+ for(const[i,v]of E(x.w)){if(!v||!(les(i)||i.startsWith('lab-')&&lab(i.slice(4))))continue;const w=o.w[i]={x:String(v.x??'').slice(0,20000),t:tm(v.t)};if(v.x==null)delete w.x;if(v.s=='ok'||v.s=='no')w.s=v.s;if(dy(v.d))w.d=v.d;if(v.h)w.h=nn(v.h,0,3);if(v.b!=null){w.b=nn(v.b,0,99);w.m=nn(v.m,0,99)}}
+ const ss=v=>{if(!v||!dy(v.day)||!Array.isArray(v.ids)||!v.ids.length||v.ids.length>8||!v.ids.every(okQ))return null;const a={};v.ids.forEach(i=>{if(v.ans&&i in v.ans)a[i]=nn(v.ans[i],0,3)});return{day:v.day,ids:v.ids,ans:a,l:les(v.l)?v.l:'',c:nn(v.c,0,9)}};
+ o.d=ss(x.d);o.p=ss(x.p);if(o.p)o.p.k=nn(x.p.k,0,99);if(x.set)o.set={n:x.set.n==5?5:8,focus:T[x.set.focus]?x.set.focus:'',t:tm(x.set.t)};return o}
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)},pipe=async(u,s)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(s)).arrayBuffer());
+async function pack(){const{x,...o}=S,u=new TextEncoder().encode(JSON.stringify(o));return self.CompressionStream?'CS1.'+b64(await pipe(u,new CompressionStream('gzip'))):'CS0.'+b64(u)}
+async function unpack(s){s=s.replace(/\s/g,'');const m=/^CS([01])\.([A-Za-z0-9+\/=]+)$/.exec(s);if(!m)throw 0;let u=Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0));if(m[1]=='1')u=await pipe(u,new DecompressionStream('gzip'));const x=JSON.parse(new TextDecoder().decode(u));if(!x||typeof x!='object'||!x.q||!x.l)throw 0;return clean(x)}
 const setW=(id,o)=>{S.w[id]={...(S.w[id]||{x:''}),...o,t:Date.now()};save()};
 function answer(ses,id,c){
  if(id in ses.ans)return;
@@ -290,6 +318,7 @@ function quiz(s,title){
  if(pos==n&&done==n){
   const miss=s.ids.filter(i=>s.ans[i]!=Q(i).a);
   b=`<h2 tabindex="-1" id="focus">${ok==n?'海報完成':`${n} 題答對 ${ok} 題`}</h2><p>${miss.length?'還沒上色的是「'+[...new Set(miss.map(i=>Q(i).tp))].join('」「')+'」，已收進錯題，明天起排進練習。':'這一組全部答對。'}${s===S.d?` 已連續完成 ${streak()} 天。`:''}</p>${s.l&&lessonScore(s)<60?'<p>這一課答對不到六成，建議再看一次教學，這很正常。</p>':''}
+  ${stgDue()>=0?`<div class="exp" style="margin:0 0 18px"><p>第 ${stgDue()+1} 階段的 7 課都上完了，來測一下哪裡還不穩。</p><button class="go" data-exam="${S.x&&!S.x.done&&S.x.i==stgDue()?'on':stgDue()}">做階段測驗</button></div>`:''}
   <div class="row">${s===S.d?'<button class="go" data-nav="daily">做今天的練習</button>':s===S.p?'<button class="go" data-nav="daily">去做動手題</button>':''}${nextL()?`<button class="${s===S.d||s===S.p?'sec':'go'}" data-lesson="${nextL().id}">上下一課：${nextL().n}</button>`:''}${s.l?'<button class="sec" data-card="re">重看教學</button>':''}<button class="sec" data-more>再練八題</button><button class="sec" data-go="0">回看解析</button></div>`
  }else{
   if(pos==n)pos=s.ids.findIndex(i=>!(i in s.ans));
@@ -304,7 +333,7 @@ const norm=s=>s.replace(/[ \t]+\n/g,'\n').trimEnd(),vis=s=>s===''?'（沒有印�
 const errHtml=x=>`<p><span class="n">${x.syntax?'無法編譯':'執行到一半出錯'}</span>${x.line?`，第 ${x.line} 行`:''}：${fmt(x.err)}。</p>${x.src?`<pre>${esc(x.src)}</pre>`:''}`;
 const tipHtml=x=>x.tips.length?`<p><strong>可能的原因：</strong>${x.tips.map(fmt).join('')}</p>`:'';
 function gradeCode(code,sol,tests){
- const base=runC(code);if(base.syntax)return{ok:0,n:tests.length,html:errHtml(base)+tipHtml(base)};
+ const base=runC(code,tests[0]);if(base.syntax)return{ok:0,n:tests.length,html:errHtml(base)+tipHtml(base)};
  const rs=tests.map(t=>{const o=norm(runC(sol,t).out),m=runC(code,t);return{t,o,m,ok:!m.err&&norm(m.out)===o}}),ok=rs.filter(x=>x.ok).length,bad=rs.filter(x=>!x.ok);
  const label=(t,i)=>t.show||(t.set&&Object.keys(t.set).length?Object.entries(t.set).map(([k,v])=>`${k} = ${Array.isArray(v)?'{'+v.join(', ')+'}':v}`).join('，'):'題目原本的資料');
  let say='';if(bad.length){const outs=new Set(rs.filter(x=>!x.m.err).map(x=>norm(x.m.out))),want=new Set(rs.map(x=>x.o)),sq=s=>s.replace(/\s+/g,'');
@@ -320,16 +349,28 @@ function gradeParts(l,v){const rs=l.parts.map((p,i)=>{const x=nz(v[i]||''),ok=p.
 const resHtml=g=>`<div class="exp" role="status" tabindex="-1" id="res"><p class="score">${g.ok} / ${g.n}</p><p>${g.ok==g.n?'全部通過。':'通過的筆數。改好之後可以再批改，次數不限。'}</p>${g.html||''}</div>`;
 const runHtml=x=>`<div class="exp" role="status" tabindex="-1" id="res">${x.err?errHtml(x):'<p>執行完成，印出：</p>'}${!x.err||x.out?`<pre style="white-space:pre-wrap">${esc(vis(x.out))}</pre>`:''}${tipHtml(x)}</div>`;
 const lab=id=>LABS.find(l=>l.id==id),labOpen=l=>!!S.l[l.from];
+const inBox=v=>v==null?'':`<label for="inp" style="border:0;font-weight:700;margin-top:8px">輸入（執行看看時會用到，可以改）</label><textarea id="inp" class="code io-in" spellcheck="false" autocapitalize="off" autocorrect="off">${esc(v)}</textarea>`;
 const codeBox=(v)=>{const e=$('#wk');e.value=v};
 const labList=()=>`<ul class="list">${[...LABS].sort((a,b)=>les(a.from).i-les(b.from).i).map(l=>{const w=S.w['lab-'+l.id],f=les(l.from);return`<li><button data-lab="${l.id}"><span><strong>${l.n}</strong><br><small class="dim">${l.parts?'計算與判讀，逐格批改':'寫 C 程式，自動批改'}</small></span><span class="dim">${w?.s=='ok'?'完成':w?.b!=null?`${w.b} / ${w.m}`:labOpen(l)?'可以挑戰':`先上第 ${f.i+1} 課`}</span></button></li>`}).join('')}</ul>`;
 const V={
+exam(){const x=S.x;if(!x||!x.ids.every(Q))return go('map');const n=x.ids.length,dn=x.ids.filter(i=>i in x.ans).length;$('#h1').textContent=`第 ${x.i+1} 階段測驗`;
+ if(x.done){const e=S.e[x.i],ok=x.ids.filter(i=>x.ans[i]===Q(i).a).length,bad=x.ids.filter(i=>x.ans[i]!==Q(i).a),pass=ok/n>=.7;$('#sub').textContent=SN[x.i];
+  main.innerHTML=`<p class="score" style="font-size:64px" tabindex="-1" id="focus">${ok} / ${n}</p><h2 style="margin-top:8px">${ok==n?'全部答對':pass?'通過，可以放心往下走':'還不穩，先補一下再往下'}</h2><p>${pass?'':'答對七成（11 題）就算通過。'}${e&&e.b>ok?`你的最佳紀錄是 ${e.b} 題。`:''}${bad.length?'答錯的題目已收進錯題，明天起會排進練習。':''}</p>
+  ${x.weak?.length?`<section class="sect"><h2>建議重學這 ${x.weak.length} 課</h2><p>這次錯最多的地方，從上面開始補。</p>${x.weak.map(i=>les(i)).filter(Boolean).map(l=>`<button class="les" data-lesson="${l.id}"><b>${l.i+1}</b><span><strong>${l.n}</strong><em>錯 ${bad.filter(i=>lof(i)==l).length} 題，點這裡重看教學</em></span></button>`).join('')}</section>`:''}
+  <div class="row" style="margin-top:24px"><button class="${pass?'go':'sec'}" data-nav="map">回到課程</button><button class="sec" data-exam="${x.i}">換一組題目再考</button></div>
+  ${bad.length?`<section class="sect"><h2>錯題解析</h2>${bad.map(i=>{const q=Q(i);return`<div class="mist"><p class="dim"><small>${q.tp}</small></p><p><strong>${fmt(q.q)}</strong></p>${q.code?`<pre style="margin-top:8px">${esc(q.code)}</pre>`:''}<p><span class="n">你選</span>　${x.ans[i]!=null?fmt(q.opts[x.ans[i]]):'沒有作答'}</p><p><span class="y">正解</span>　${fmt(q.opts[q.a])}</p><p>${fmt(q.e)}</p></div>`}).join('')}</section>`:''}`;return}
+ const k=x.at=Math.min(n-1,x.at),id=x.ids[k],q=Q(id),a=x.ans[id];$('#sub').textContent=`已作答 ${dn} / ${n}`;
+ main.innerHTML=`<div class="nums" role="group" aria-label="題號">${x.ids.map((i,j)=>`<button class="tog ${j==k?'cur':''}" data-at="${j}" aria-pressed="${i in x.ans}" aria-label="第 ${j+1} 題，${i in x.ans?'已作答':'未作答'}">${j+1}</button>`).join('')}</div>
+ <p class="dim" style="margin:0" tabindex="-1" id="focus">第 ${k+1} 題</p><div class="ask">${fmt(q.q)}</div>${q.code?`<pre>${esc(q.code)}</pre>`:''}
+ <div class="opts">${q.opts.map((o,i)=>`<button data-pick="${i}" aria-pressed="${a===i}" class="${a===i?'pick':''}"><i>${i+1}</i><span>${/[=&|*]|[a-z]\d? ?[<>]/.test(o)&&q.t!='calc'?`<code>${esc(o)}</code>`:fmt(o)}</span>${a===i?'<em>已選</em>':''}</button>`).join('')}</div>
+ <div class="row" style="margin-top:20px">${k?`<button class="sec" data-at="${k-1}">上一題</button>`:''}${k<n-1?`<button class="go" data-at="${k+1}">下一題</button>`:''}<button class="${k==n-1||dn==n?'go':'sec'}" data-hand>交卷</button></div><p class="dim" style="margin-top:14px" id="hmsg" role="status"><small>交卷前都可以改答案，交卷後才會看到對錯。中途離開會保留進度。</small></p>`},
 lab(){const l=lab(location.hash.slice(5));if(!l)return go('daily');const key='lab-'+l.id,w=S.w[key]||{},f=les(l.from),hn=w.h||0,sol=hn>=3||w.s=='ok';
  $('#h1').textContent=l.n;$('#sub').textContent=`實戰練習，${T[f.t].n}`;main.dataset.task=key;
  let v=[];if(l.parts)try{v=JSON.parse(w.x||'[]')}catch{}
  main.innerHTML=`<div class="two"><section>${labOpen(l)?'':`<div class="exp" style="margin:0 0 20px"><p>這題會用到第 ${f.i+1} 課「${f.n}」的內容，建議先學再做。</p><button class="go" data-lesson="${f.id}">去上這一課</button></div>`}
  ${l.q.split('\n').map(x=>`<p>${fmt(x)}</p>`).join('')}
  ${l.parts?l.parts.map((p,i)=>`<div class="part"><label for="f${i}">${fmt(p.q)}</label><input id="f${i}" data-f="${i}" autocomplete="off" autocapitalize="off" value="${esc(v[i]||'')}"><p id="r${i}"></p></div>`).join('')
- :`<label for="wk" style="border:0;font-weight:700">你的程式</label><textarea id="wk" class="code" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" wrap="off"></textarea>`}
+ :`<label for="wk" style="border:0;font-weight:700">你的程式</label><textarea id="wk" class="code" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" wrap="off"></textarea>${inBox(l.input)}`}
  <div class="row" style="margin-top:14px"><button class="go" data-grade>批改</button>${l.parts?'':'<button class="sec" data-run>執行看看</button>'}<button class="sec" data-hint ${hn>=3?'disabled':''}>${hn>=3?'提示都看完了':`看提示（${hn} / 3）`}</button><button class="sec" data-sol ${sol?'':'disabled'}>${sol?'看參考答案':'看完提示後開放答案'}</button>${l.parts?'':'<button class="sec" data-reset>重來</button>'}</div>
  <div id="hints">${l.h.slice(0,hn).map((x,i)=>`<div class="exp"><strong>提示 ${i+1}</strong><p style="margin-bottom:0">${fmt(x)}</p></div>`).join('')}</div><div id="out"></div>
  <p style="margin-top:26px"><button class="sec" data-nav="daily">回到練習列表</button></p></section>
@@ -343,7 +384,7 @@ daily(){$('#h1').textContent='每日練習';const p=drill(),l=task();$('#sub').t
  main.innerHTML=`<section><h2>今天的 ${n} 題</h2><p>和今日課程分開，混合你上過的 ${learned().length} 課。${dn==n?`今天做完了，答對 ${ok} 題。`:dn?`已經做了 ${dn} 題。`:''}</p><div class="row"><button class="go" data-nav="drill">${dn==n?'回看解析':dn?'繼續做':'開始'}</button>${dn==n?'<button class="sec" data-more>再練八題</button>':''}</div></section>
  <section class="sect"><h2>動手題：${l.n}</h2>${k.q.split('\n').map(x=>`<p>${fmt(x)}</p>`).join('')}
  ${k.code?`<div class="row" style="margin-bottom:16px"><a href="https://pythontutor.com/c.html" target="_blank" rel="noopener">想看每一步怎麼跑，貼到 C Tutor</a></div>${k.code.includes('main')?'<p class="dim"><small>`#include`、`main` 和 `return 0;` 是每個 C 程式的固定外框，現在照抄就好。</small></p>'.replace(/`([^`]+)`/g,(m,x)=>'<code>'+esc(x)+'</code>'):''}`:''}
- <label for="wk" style="border:0;font-weight:700">${k.code?"你的程式":"你的答案"}</label><textarea id="wk" ${k.code?'class="code" wrap="off"':""} spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="寫在這裡，會自動儲存。也可以寫在紙上。"></textarea>
+ <label for="wk" style="border:0;font-weight:700">${k.code?"你的程式":"你的答案"}</label><textarea id="wk" ${k.code?'class="code" wrap="off"':""} spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="寫在這裡，會自動儲存。也可以寫在紙上。"></textarea>${inBox(k.input)}
  <div class="row" style="margin-top:14px">${k.code?'<button class="go" data-grade>批改</button><button class="sec" data-run>執行看看</button>':""}<button class="sec" data-show="h" aria-expanded="false">看提示</button><button class="sec" data-show="a" aria-expanded="false">看參考答案</button></div>
  <div id="out" aria-live="polite"></div>
  <div class="row" style="margin-top:18px"><span>對過答案之後：</span><button class="tog" data-mark="ok" aria-pressed="${w.s=='ok'}">我會了</button><button class="tog" data-mark="no" aria-pressed="${w.s=='no'}">還不會，之後再練</button></div>
@@ -361,7 +402,7 @@ review(){$('#h1').textContent='錯題複習';const now=day(),w=Object.keys(S.q).
  main.innerHTML=w.length?`<div class="row" style="margin-bottom:18px"><button class="go" data-mist>${d.length?`練今天到期的 ${Math.min(d.length,8)} 題`:'提前複習'}</button><span class="dim">到期後答對兩次，就會從這裡移除。</span></div>${w.map(i=>{const q=Q(i);return`<div class="mist"><p class="dim"><small>${T[q.t].n}：${q.tp}，${S.q[i].due<=now?'今天到期':md(S.q[i].due)+'再練'}</small></p><p><strong>${fmt(q.q)}</strong></p>${q.code?`<pre style="margin-top:8px">${esc(q.code)}</pre>`:''}</div>`}).join('')}`
  :`<h2>目前沒有錯題</h2><p>答錯的題目會自動收進來，隔天排進練習。</p><button class="go" data-nav="today">去做今日練習</button>`},
 map(){const nx=nextL(),dn=learned().length;$('#h1').textContent='課程';$('#sub').textContent=`完成 ${dn} / ${L.length} 課`;
- main.innerHTML=`<p>照順序上最順，後面的課會用到前面教過的。想跳著看也可以，已完成的課隨時能重看。</p><div class="cols">${L.map(l=>`<button class="les ${S.l[l.id]?'ok':l===nx?'now':''}" data-lesson="${l.id}"><b>${l.i+1}</b><span><strong>${l.n}</strong><em>${T[l.t].n}，${l.c.length} 張教學，${l.ids.length} 題${S.l[l.id]?`，答對 ${S.l[l.id].s}%`:l===nx?'，接下來上這課':''}</em></span></button>`).join('')}</div>
+ main.innerHTML=`<p>照順序上最順，後面的課會用到前面教過的。每個階段 7 課，上完有 15 題的測驗，會告訴你哪幾課要補。想跳著看也可以，已完成的課隨時能重看。</p>${STG.map((g,i)=>{const lf=stgLeft(i),e=S.e[i],on=S.x&&!S.x.done&&S.x.i==i;return`<section><div class="stage"><h2>第 ${i+1} 階段：${SN[i]}</h2>${lf?`<span class="dim">再上 ${lf} 課就能測驗</span>`:`<span class="row">${e?`<span class="${e.b/e.n>=.7?'y':'n'}">最佳 ${e.b} / ${e.n}</span>`:''}<button class="${e?'sec':'go'}" data-exam="${on?'on':i}">${on?'繼續測驗':e?'再考一次':'階段測驗'}</button></span>`}</div><div class="cols">${g.map(l=>`<button class="les ${S.l[l.id]?'ok':l===nx?'now':''}" data-lesson="${l.id}"><b>${l.i+1}</b><span><strong>${l.n}</strong><em>${T[l.t].n}，${l.c.length} 張教學，${l.ids.length} 題${S.l[l.id]?`，答對 ${S.l[l.id].s}%`:l===nx?'，接下來上這課':''}</em></span></button>`).join('')}</div></section>`}).join('')}
  <h2 style="margin-top:44px">五科在補什麼</h2>${K.map(t=>`<section class="track"><h3>${T[t].n}</h3><div><p style="margin:0">${T[t].have}</p><p><strong>${T[t].next}</strong></p></div></section>`).join('')}`},
 progress(){$('#h1').textContent='練習紀錄';$('#sub').textContent='';const hs=Object.values(S.h),tot=hs.reduce((a,h)=>a+h.n,0),ok=hs.reduce((a,h)=>a+h.ok,0);
  const wd=(new Date().getDay()+6)%7;let c='一二三四五六日'.split('').map(x=>`<span class="wd">${x}</span>`).join('');
@@ -369,10 +410,13 @@ progress(){$('#h1').textContent='練習紀錄';$('#sub').textContent='';const hs
  main.innerHTML=`<div class="big"><div><b>${streak()}</b>連續天數</div><div><b>${learned().length} / ${L.length}</b>完成課數</div><div><b>${tot}</b>累計題數</div><div><b>${tot?Math.round(ok/tot*100)+'%':'–'}</b>答對率</div></div>
  <div class="half"><section><h2>最近五週</h2><p class="dim">填滿是完成當日題組，外框是有練但沒做完。</p><div class="cal">${c}</div></section>
  <section><h2>各科答對率</h2>${K.map(t=>{let n=0,k=0;for(const i in S.q)if(Q(i)?.t==t){n+=S.q[i].n;k+=S.q[i].ok}const p=n?Math.round(k/n*100):0;return`<div class="bar"><div><span>${T[t].n}</span><span class="dim">${n?p+'%，'+n+' 題':'還沒練'}</span></div><div><i style="width:${p}%"></i></div></div>`}).join('')}
- <h2 style="margin-top:32px">設定</h2><label>每日題數<select id="set-n">${[5,8].map(n=>`<option ${S.set.n==n?'selected':''} value="${n}">${n} 題</option>`).join('')}</select></label><label>複習時多出<select id="set-focus"><option value="">平均分配</option>${K.map(t=>`<option value="${t}" ${S.set.focus==t?'selected':''}>${T[t].n}</option>`).join('')}</select></label><p class="dim"><small id="sync">${S.d&&(S.d.c||Object.keys(S.d.ans).length)?'設定從明天的題組開始生效。':'設定會套用到今天的題組。'}${synced||'進度存在這台裝置的瀏覽器。'}</small></p></section></div>`}};
+ <h2 style="margin-top:32px">設定</h2><label>每日題數<select id="set-n">${[5,8].map(n=>`<option ${S.set.n==n?'selected':''} value="${n}">${n} 題</option>`).join('')}</select></label><label>複習時多出<select id="set-focus"><option value="">平均分配</option>${K.map(t=>`<option value="${t}" ${S.set.focus==t?'selected':''}>${T[t].n}</option>`).join('')}</select></label><p class="dim"><small id="sync">${S.d&&(S.d.c||Object.keys(S.d.ans).length)?'設定從明天的題組開始生效。':'設定會套用到今天的題組。'}${synced||'進度存在這台裝置的瀏覽器。'}</small></p></section></div>
+ <section class="sect"><h2>備份與搬移進度</h2><p>換手機、換電腦或清除瀏覽資料之前，先產生進度碼，存到記事本或傳給自己。在新裝置貼上，就能接著學。</p>
+ <div class="half"><div><h3>帶走進度</h3><div class="row" style="margin:12px 0"><button class="go" data-pack>產生進度碼並複製</button></div><p id="pmsg" class="dim" role="status">進度碼包含練習紀錄和你寫的程式，不含姓名或帳號。</p><textarea id="pout" class="codebox" readonly hidden aria-label="你的進度碼"></textarea></div>
+ <div><label for="pin" style="border:0;padding:0 0 8px"><h3>貼上進度碼</h3></label><textarea id="pin" class="codebox" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="CS1. 開頭的一長串文字"></textarea><div class="row" style="margin-top:12px"><button class="go" data-unpack>匯入</button></div><p id="imsg" class="dim" role="status" style="margin-top:10px">會和這台裝置的紀錄合併，不會刪掉現有的進度。</p></div></div></section>`}};
 function render(){const q=location.hash.slice(1),v=q.startsWith('lab-')?'lab':q!='lab'&&V[q]?q:'today';
  $('#board').hidden=!(v=='today'||v=='practice'||v=='drill');
- document.querySelectorAll('nav a').forEach(a=>a.hash=='#'+(v=='practice'?'map':v=='drill'||v=='lab'?'daily':v)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));V[v]()}
+ document.querySelectorAll('nav a').forEach(a=>a.hash=='#'+(v=='practice'||v=='exam'?'map':v=='drill'||v=='lab'?'daily':v)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));V[v]()}
 function go(v){if(location.hash=='#'+v)render();else location.hash=v}
 function start(ids,title,l=''){extra={ids,ans:{},title,l,c:0};pos=0;tried=null;save();go('practice');scrollTo(0,0)}
 function next(){const n=ses.ids.length;let p=pos+1;if(p>=n){p=ses.ids.findIndex(i=>!(i in ses.ans));if(p<0)p=n}pos=p;render();$('#focus')?.focus({preventScroll:true});if(main.getBoundingClientRect().top<0)main.scrollIntoView()}
@@ -383,7 +427,7 @@ main.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
  else if('card'in d||'jump'in d){tried=null;ses.c='jump'in d?+d.jump:d.card=='re'?0:ses.c+ +d.card;save();if(ses.c>=les(ses.l).c.length){const i=ses.ids.findIndex(i=>!(i in ses.ans));pos=i<0?ses.ids.length:i}render();scrollTo(0,0);$('#focus')?.focus({preventScroll:true})}
  else if('lesson'in d){const l=les(d.lesson);if(S.d&&S.d.l==l.id&&!S.l[l.id])return go('today');if(extra&&extra.l==l.id&&!S.l[l.id])return go('practice');start(lessonQs(l,Date.now().toString(36)).slice(0,8),l.n,l.id)}
  else if('lab'in d)go('lab-'+d.lab);
- else if('run'in d){$('#out').innerHTML=runHtml(runC($('#wk').value));$('#res').scrollIntoView({block:'nearest'})}
+ else if('run'in d){$('#out').innerHTML=runHtml(runC($('#wk').value,$('#inp')?{input:$('#inp').value}:{}));$('#res').scrollIntoView({block:'nearest'})}
  else if('grade'in d){const key=main.dataset.task,l=key.startsWith('lab-')&&lab(key.slice(4));let g;
   if(l&&l.parts){const v=[...main.querySelectorAll('[data-f]')].map(x=>x.value);g=gradeParts(l,v);g.rs.forEach((x,i)=>{$('#r'+i).className=x.ok?'y':'';$('#r'+i).innerHTML=x.ok?'答對了':`<span class="n">${x.x?'不對':'空白'}</span>　${fmt(x.say)}`});S.w[key]={...S.w[key],x:JSON.stringify(v)}}
   else g=gradeCode($('#wk').value,(l||TASKS[key]).a,l?l.tests:TTEST[key]||[{}]);
@@ -395,6 +439,12 @@ main.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
   $('#hints').insertAdjacentHTML('beforeend',`<div class="exp" role="status"><strong>提示 ${n}</strong><p style="margin-bottom:0">${fmt(l.h[n-1])}</p></div>`);b.textContent=n>=3?'提示都看完了':`看提示（${n} / 3）`;b.disabled=n>=3;if(n>=3){const s=$('[data-sol]');s.disabled=false;s.textContent='看參考答案'}}
  else if('sol'in d){const l=lab(main.dataset.task.slice(4));$('#out').innerHTML=`<div class="exp"><h3>參考答案</h3>${l.parts?`<p class="ans">${fmt(l.a)}</p>`:`<pre style="margin-top:10px">${esc(l.a)}</pre><p class="dim"><small>寫法不只一種，能通過批改就對了。看懂之後，試著關掉答案自己重寫一次。</small></p>`}</div>`}
  else if('reset'in d){if(b.dataset.reset!='1'){b.dataset.reset='1';b.textContent='確定清掉你的程式？';return}const key=main.dataset.task;$('#wk').value=lab(key.slice(4)).code;setW(key,{x:$('#wk').value});b.dataset.reset='';b.textContent='重來'}
+ else if('exam'in d){if(d.exam!='on')newExam(+d.exam);go('exam');scrollTo(0,0)}
+ else if('at'in d){S.x.at=+d.at;S.x.t=Date.now();save();render();$('#focus').focus({preventScroll:true});if(main.getBoundingClientRect().top<0)main.scrollIntoView()}
+ else if('pick'in d){S.x.ans[S.x.ids[S.x.at]]=+d.pick;S.x.t=Date.now();save();const y=scrollY;render();scrollTo(0,y);main.querySelector(`[data-pick="${d.pick}"]`).focus({preventScroll:true})}
+ else if('hand'in d){const lf=S.x.ids.filter(i=>!(i in S.x.ans)).length;if(lf&&d.hand!='1'){b.dataset.hand='1';b.textContent='確定交卷';$('#hmsg').textContent=`還有 ${lf} 題沒作答，會算錯。要交卷請再按一次。`;return}hand();render();scrollTo(0,0);$('#focus').focus({preventScroll:true})}
+ else if('pack'in d){pack().then(c=>{const o=$('#pout');o.hidden=false;o.value=c;return navigator.clipboard.writeText(c).then(()=>$('#pmsg').textContent='已複製。請貼到記事本或傳給自己保存。',()=>{o.focus();o.select();$('#pmsg').textContent='無法自動複製，請把下面的文字全選後複製。'})}).catch(()=>$('#pmsg').textContent='這個瀏覽器無法產生進度碼，請換一個瀏覽器。')}
+ else if('unpack'in d){unpack($('#pin').value).then(x=>{const a=learned().length;S=JSON.parse(JSON.stringify(merge(S,x)));save();render();$('#imsg').textContent=`匯入完成，現在共完成 ${learned().length} 課（原本 ${a} 課）。`;$('#imsg').scrollIntoView({block:'nearest'})}).catch(()=>$('#imsg').textContent='這段進度碼不完整或格式不對，請確認從 CS 開頭到結尾都有複製到。現有進度沒有變動。')}
  else if('show'in d){const k=TASKS[main.dataset.task],o=$('#out'),a=d.show=='a',on=b.getAttribute('aria-expanded')=='true';main.querySelectorAll('[data-show]').forEach(x=>x.setAttribute('aria-expanded',x==b&&!on));
   o.innerHTML=on?'':`<div class="exp"><h3>${a?'參考答案':'提示'}</h3>${a&&k.code2?`<pre style="margin-top:10px">${esc(k.a)}</pre><p>執行後會印出：</p><pre>${esc(k.out)}</pre><button class="sec" data-copy="a">複製程式</button><p class="dim"><small>寫法不只一種，印出的結果相同就對了。</small></p>`:`<p class="ans">${fmt(a?k.a:k.h)}</p>`}</div>`}
  else if('copy'in d){const p=navigator.clipboard?.writeText(TASKS[main.dataset.task][d.copy]);Promise.resolve(p||Promise.reject()).then(()=>b.textContent='已複製',()=>b.textContent='無法複製，請手動選取')}
@@ -414,8 +464,8 @@ const first=()=>{const i=today().ids.findIndex(i=>!(i in S.d.ans));pos=i<0?S.d.i
 first();if(location.hash=='#drill'&&drill()){const i=S.p.ids.findIndex(i=>!(i in S.p.ans));pos=i<0?S.p.ids.length:i}else if(location.hash=='#practice'&&extra){const i=extra.ids.findIndex(i=>!(i in extra.ans));pos=i<0?extra.ids.length:i}render();
 let lw=0;const ro=new ResizeObserver(()=>{const w=$('#board svg').clientWidth;if(w&&w!=lw){lw=w;if(ses)board(ses,pos)}});ro.observe($('#board svg'));
 async function pull(){const s=await doc.get();if(s.metadata?.fromCache)return false;
- if(s.exists){const old=S.d&&JSON.stringify(S.d.ids);S=merge(S,s.data());S=JSON.parse(JSON.stringify(S));if(S.d&&JSON.stringify(S.d.ids)!=old&&location.hash!='#practice')first();if(!/^#(practice|drill|daily|lab-.*)$/.test(location.hash))render()}return true}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(S.d&&S.d.day!=day()&&!/^#(practice|drill|daily|lab-.*)$/.test(location.hash)){first();render()}if(doc&&!busy)pull().catch(()=>{})});
+ if(s.exists){const old=S.d&&JSON.stringify(S.d.ids);S=merge(S,s.data());S=JSON.parse(JSON.stringify(S));if(S.d&&JSON.stringify(S.d.ids)!=old&&location.hash!='#practice')first();if(!/^#(practice|drill|daily|exam|progress|lab-.*)$/.test(location.hash))render()}return true}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(S.d&&S.d.day!=day()&&!/^#(practice|drill|daily|exam|progress|lab-.*)$/.test(location.hash)){first();render()}if(doc&&!busy)pull().catch(()=>{})});
 (async()=>{try{if(!window.claude?.use)return;const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;
  doc=db.doc('data/users/'+id+'/progress');const r=doc;if(!await pull())doc=null;else{synced='進度已存到你的帳號，換裝置也能接著練。';const e=$('#sync');if(e&&location.hash=='#progress')render()}}catch{doc=null}})();
 }
